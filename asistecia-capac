@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AsistenciaGPS Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f7f5;--surface:#fff;--s2:#f2f2ef;--s3:#e8e8e4;
+  --border:#e2e2de;--border2:#ccc;
+  --ink:#111;--muted:#666;--muted2:#999;
+  --green:#16803c;--gl:#dcfce7;--gm:#22c55e;
+  --red:#b91c1c;--rl:#fee2e2;--rm:#ef4444;
+  --amber:#b45309;--al:#fef3c7;
+  --blue:#1d4ed8;--bl:#dbeafe;
+  --purple:#6d28d9;--pl:#ede9fe;
+  --r:8px;--rl2:12px;--rs:5px;
+  --sh:0 1px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);
+}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* SCREENS */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ─── SETUP SCREEN ─── */
+#screen-setup{align-items:center;justify-content:center;padding:2rem 1rem;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%)}
+.setup-box{background:var(--surface);border-radius:16px;padding:2.5rem;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.setup-header{text-align:center;margin-bottom:2rem}
+.setup-header .brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:1rem}
+.brand-icon{width:44px;height:44px;background:#0f172a;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.brand-name{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.setup-header h2{font-size:16px;font-weight:600;margin-bottom:.4rem}
+.setup-header p{font-size:13px;color:var(--muted);line-height:1.6}
+.setup-step{margin-bottom:1.25rem}
+.setup-step label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.setup-step input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--rs);font-size:13px;font-family:'JetBrains Mono',monospace;outline:none;background:var(--s2)}
+.setup-step input:focus{border-color:#0f172a;background:var(--surface)}
+.setup-note{background:var(--s2);border-radius:var(--rs);padding:.75rem 1rem;font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:1.25rem;font-family:'JetBrains Mono',monospace}
+.btn-setup{width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif}
+.btn-setup:hover{background:#1e293b}
+.setup-skip{text-align:center;margin-top:.75rem;font-size:12px;color:var(--muted)}
+.setup-skip a{color:var(--blue);cursor:pointer;text-decoration:underline}
+.setup-sql{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.setup-sql summary{font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);margin-bottom:.75rem}
+.sql-block{background:#0f172a;color:#a8ff78;border-radius:var(--rs);padding:1rem;font-size:10px;font-family:'JetBrains Mono',monospace;line-height:1.7;overflow-x:auto;max-height:220px;overflow-y:auto;white-space:pre}
+
+/* ─── LOGIN ─── */
+#screen-login{align-items:center;justify-content:center;padding:2rem 1rem;background:var(--bg)}
+.login-box{background:var(--surface);border-radius:var(--rl2);padding:2.5rem 2rem;width:100%;max-width:380px;box-shadow:var(--sh)}
+.login-logo{text-align:center;margin-bottom:1.75rem}
+.login-logo .lbrand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:.5rem}
+.login-logo .lic{width:36px;height:36px;background:#0f172a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.login-logo h1{font-size:18px;font-weight:700}
+.login-logo p{font-size:12px;color:var(--muted)}
+.login-tabs{display:flex;gap:4px;background:var(--s2);padding:3px;border-radius:var(--rs);margin-bottom:1.5rem}
+.ltab{flex:1;text-align:center;padding:7px;font-size:12px;font-weight:500;border-radius:4px;cursor:pointer;color:var(--muted);transition:.12s}
+.ltab.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.field{margin-bottom:.9rem}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field input,.field select{width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);outline:none;transition:.12s}
+.field input:focus,.field select:focus{border-color:var(--ink);background:var(--surface)}
+.btn-primary{width:100%;padding:12px;background:#0f172a;color:#fff;border:none;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:.12s}
+.btn-primary:hover{background:#1e293b}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.lerr{font-size:12px;color:var(--red);text-align:center;margin-top:.6rem;display:none}
+.lerr.show{display:block}
+.lhint{font-size:11px;color:var(--muted2);text-align:center;margin-top:.75rem;line-height:1.6}
+
+/* ─── TOPBAR ─── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.25rem;height:54px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:50}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-logo{width:28px;height:28px;background:#0f172a;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.tb-title{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.tb-sub{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.tb-right{display:flex;align-items:center;gap:8px}
+.upill{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 6px;font-size:12px;font-weight:500}
+.uavatar{width:22px;height:22px;border-radius:50%;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+.uavatar.rrhh{background:var(--purple)}
+.btn-out{font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:4px}
+.btn-out:hover{color:var(--red);background:var(--rl)}
+.conn-indicator{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--muted2)}
+.conn-dot.ok{background:var(--gm)}
+.conn-dot.err{background:var(--rm)}
+
+/* ─── EMPLOYEE SCREEN ─── */
+#screen-emp{background:var(--bg)}
+.emp-body{flex:1;padding:1.25rem;max-width:500px;margin:0 auto;width:100%}
+
+.gps-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl2);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--sh)}
+.gps-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.gps-status-row{display:flex;align-items:center;gap:8px}
+.gpsdot{width:9px;height:9px;border-radius:50%;background:var(--muted2);flex-shrink:0}
+.gpsdot.seek{animation:gpsp 1s infinite}
+.gpsdot.on{background:var(--gm)}
+.gpsdot.err{background:var(--rm)}
+@keyframes gpsp{0%,100%{opacity:1}50%{opacity:.15}}
+.gps-msg{font-size:13px;font-weight:500}
+.zchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:12px;font-family:'JetBrains Mono',monospace}
+.zchip.in{background:var(--gl);color:var(--green)}
+.zchip.out{background:var(--rl);color:var(--red)}
+.zchip.unk{background:var(--s2);color:var(--muted)}
+.gps-coords{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;margin-bottom:.6rem}
+.zone-detected{font-size:12px;font-weight:600;color:var(--blue);background:var(--bl);padding:5px 10px;border-radius:var(--rs);display:none}
+.zone-detected.show{display:block}
+.dist-wrap{background:var(--s2);border-radius:3px;height:5px;overflow:hidden;margin-top:.6rem}
+.dist-bar{height:100%;background:var(--gm);border-radius:3px;transition:width .5s}
+.dist-bar.far{background:var(--rm)}
+.dist-lbl{font-size:10px;color:var(--muted2);font-family:'JetBrains Mono',monospace;margin-top:4px}
+
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.sbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:.9rem;box-shadow:var(--sh)}
+.sbox .slbl{font-size:10px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.sbox .sval{font-size:19px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.5px}
+.sbox .ssub{font-size:11px;color:var(--muted);margin-top:3px}
+
+.action-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl2);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--sh)}
+.action-card h3{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.9rem}
+.btn-ingreso{width:100%;padding:15px;background:var(--green);color:#fff;border:none;border-radius:var(--r);font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:.12s;letter-spacing:-.2px}
+.btn-ingreso:hover{background:#15803d}
+.btn-ingreso:disabled{opacity:.35;cursor:not-allowed}
+.btn-salida{width:100%;padding:15px;background:var(--surface);color:var(--red);border:2px solid var(--rm);border-radius:var(--r);font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:.12s}
+.btn-salida:hover{background:var(--rl)}
+.btn-salida:disabled{opacity:.35;cursor:not-allowed}
+
+.hist-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl2);padding:1.25rem;box-shadow:var(--sh)}
+.hist-card h3{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.9rem}
+.log-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.log-row:last-child{border:none;padding-bottom:0}
+.ldot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ldot.in{background:var(--gm)}
+.ldot.out{background:var(--rm)}
+.linfo{flex:1}
+.ltype{font-size:13px;font-weight:600}
+.ltype.in{color:var(--green)}
+.ltype.out{color:var(--red)}
+.lmeta{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px}
+.ltime{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-align:right;line-height:1.5}
+
+/* ─── RRHH ─── */
+#screen-rrhh{background:var(--bg)}
+.rrhh-layout{flex:1;display:flex;min-height:0}
+.sidebar{width:196px;background:var(--surface);border-right:1px solid var(--border);padding:.75rem 0;flex-shrink:0;overflow-y:auto}
+.sitem{display:flex;align-items:center;gap:9px;padding:9px 1rem;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);transition:.1s;border-left:2px solid transparent}
+.sitem:hover{background:var(--s2);color:var(--ink)}
+.sitem.active{color:var(--ink);background:var(--s2);border-left-color:#0f172a;font-weight:600}
+.sitem .si{font-size:15px;width:20px;text-align:center}
+.sidebar-section{font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em;padding:1rem 1rem .3rem;margin-top:.25rem}
+.rrhh-main{flex:1;overflow-y:auto;padding:1.5rem}
+.rtab{display:none}
+.rtab.active{display:block}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.75rem}
+.ph-title{font-size:17px;font-weight:700;letter-spacing:-.4px}
+.ph-sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:'JetBrains Mono',monospace}
+.ph-actions{display:flex;gap:7px;flex-wrap:wrap}
+
+/* metrics */
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.mcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:.9rem;box-shadow:var(--sh)}
+.mcard .ml{font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.mcard .mv{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.5px}
+.mcard .ms{font-size:11px;color:var(--muted);margin-top:3px}
+.mcard.g .mv{color:var(--green)}
+.mcard.r .mv{color:var(--red)}
+.mcard.a .mv{color:var(--amber)}
+.mcard.b .mv{color:var(--blue)}
+
+/* table card */
+.tc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl2);box-shadow:var(--sh);overflow:hidden;margin-bottom:1.25rem}
+.tc-head{padding:.9rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tc-head h3{font-size:13px;font-weight:600;flex:1;min-width:120px}
+.sinput{padding:7px 10px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);font-size:12px;outline:none;width:180px;font-family:'Inter',sans-serif}
+.sinput:focus{border-color:var(--border2)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--s2);padding:9px 1rem;text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+tbody td{padding:10px 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border:none}
+tbody tr:hover{background:var(--s2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.02em}
+.badge.in{background:var(--gl);color:var(--green)}
+.badge.out{background:var(--rl);color:var(--red)}
+.badge.pending{background:var(--al);color:var(--amber)}
+.badge.active{background:var(--bl);color:var(--blue)}
+.badge.inactive{background:var(--s2);color:var(--muted)}
+.badge.purple{background:var(--pl);color:var(--purple)}
+.bsm{padding:5px 10px;border:1px solid var(--border);border-radius:var(--rs);font-size:12px;font-weight:500;cursor:pointer;background:var(--surface);font-family:'Inter',sans-serif;display:inline-flex;align-items:center;gap:5px;transition:.1s;color:var(--ink)}
+.bsm:hover{background:var(--s2);border-color:var(--border2)}
+.bsm.dark{background:#0f172a;color:#fff;border-color:#0f172a}
+.bsm.dark:hover{background:#1e293b}
+.bsm.green{background:var(--gl);color:var(--green);border-color:var(--green)}
+.bsm.red{background:var(--rl);color:var(--red);border-color:var(--rm)}
+.icon-btn{background:none;border:1px solid transparent;border-radius:4px;padding:3px 7px;font-size:12px;cursor:pointer;color:var(--muted2);transition:.1s;font-family:'Inter',sans-serif}
+.icon-btn:hover{border-color:var(--border2);color:var(--ink)}
+.icon-btn.del:hover{border-color:var(--rm);color:var(--red);background:var(--rl)}
+
+/* modal */
+.moverlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:center;justify-content:center;padding:1rem}
+.moverlay.show{display:flex}
+.modal{background:var(--surface);border-radius:var(--rl2);width:100%;max-width:540px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:90vh;display:flex;flex-direction:column}
+.modal.wide{max-width:700px}
+.mhead{padding:1.1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.mtitle{font-size:15px;font-weight:700}
+.mclose{background:none;border:none;font-size:16px;cursor:pointer;color:var(--muted);padding:4px;line-height:1;border-radius:4px}
+.mclose:hover{background:var(--s2)}
+.mbody{padding:1.25rem;overflow-y:auto}
+.mfooter{padding:.9rem 1.25rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.fgrid .full{grid-column:1/-1}
+
+/* alerts */
+.aitem{display:flex;align-items:flex-start;gap:10px;padding:11px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:7px;box-shadow:var(--sh)}
+.adot{width:8px;height:8px;border-radius:50%;margin-top:3px;flex-shrink:0}
+.adot.late{background:var(--amber)}
+.adot.absent{background:var(--rm)}
+.adot.away{background:var(--blue)}
+.ainfo{flex:1}
+.ainfo strong{font-size:13px;font-weight:600;display:block}
+.ainfo span{font-size:12px;color:var(--muted)}
+.atime{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted2)}
+
+/* zones config */
+.zone-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:.75rem;box-shadow:var(--sh)}
+.zone-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.zone-item-name{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.zone-num{width:22px;height:22px;border-radius:50%;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.zone-fields{display:grid;grid-template-columns:1fr 1fr 1fr 80px;gap:8px;align-items:end}
+.zf label{font-size:10px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.zf input{width:100%;padding:7px 9px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);font-size:12px;font-family:'JetBrains Mono',monospace;outline:none}
+.zf input:focus{border-color:var(--border2)}
+
+/* sheets */
+.sheet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl2);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--sh)}
+.sheet-card h3{font-size:14px;font-weight:700;margin-bottom:.4rem}
+.sheet-card p{font-size:12px;color:var(--muted);margin-bottom:1rem;line-height:1.6}
+.url-row{display:flex;gap:8px}
+.url-row input{flex:1;padding:9px 11px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);font-size:12px;font-family:'JetBrains Mono',monospace;outline:none}
+.hint-box{background:var(--s2);border-radius:var(--rs);padding:.75rem;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1.8;margin-top:.75rem}
+
+/* toast */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2);white-space:nowrap}
+.toast.show{display:block;animation:tup .2s ease}
+@keyframes tup{from{opacity:0;bottom:1rem}to{opacity:1;bottom:1.5rem}}
+.toast.ok{background:var(--green);color:#fff}
+.toast.err{background:var(--red);color:#fff}
+.toast.info{background:#0f172a;color:#fff}
+
+/* timeline */
+.tl-item{display:flex;gap:10px;margin-bottom:10px}
+.tl-dot{width:9px;height:9px;border-radius:50%;margin-top:3px;flex-shrink:0}
+.tl-dot.in{background:var(--gm)}
+.tl-dot.out{background:var(--rm)}
+.tl-txt{flex:1}
+.tl-type{font-size:13px;font-weight:600}
+.tl-meta{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+/* empty */
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:13px;line-height:1.8}
+.empty .ei{font-size:32px;margin-bottom:.6rem;opacity:.25}
+
+/* loader */
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* responsive */
+@media(max-width:680px){
+  .mrow{grid-template-columns:1fr 1fr}
+  .rrhh-layout{flex-direction:column}
+  .sidebar{width:100%;display:flex;overflow-x:auto;padding:.4rem;border-right:none;border-bottom:1px solid var(--border);gap:2px}
+  .sitem{white-space:nowrap;border-left:none;border-bottom:2px solid transparent;padding:7px 10px;font-size:12px;flex-shrink:0}
+  .sitem.active{border-left-color:transparent;border-bottom-color:#0f172a}
+  .sidebar-section{display:none}
+  .fgrid{grid-template-columns:1fr}
+  .zone-fields{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .mrow{grid-template-columns:1fr 1fr}
+  .rrhh-main{padding:1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP ═══ -->
+<div id="screen-setup" class="screen active">
+  <div class="setup-box">
+    <div class="setup-header">
+      <div class="brand"><div class="brand-icon">📍</div><div class="brand-name">AsistenciaGPS Pro</div></div>
+      <h2>Configuración inicial de Supabase</h2>
+      <p>Ingresá las credenciales de tu proyecto Supabase para activar la base de datos en la nube. Solo se hace una vez.</p>
+    </div>
+    <div class="setup-step">
+      <label>Supabase URL</label>
+      <input type="text" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="setup-step">
+      <label>Supabase Anon Key</label>
+      <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+    </div>
+    <div class="setup-note">
+1. Creá cuenta gratis en supabase.com<br>
+2. Nuevo proyecto → Settings → API<br>
+3. Copiá "Project URL" y "anon public key"<br>
+4. Ejecutá el SQL de abajo en el SQL Editor de Supabase
+    </div>
+    <button class="btn-setup" onclick="doSetup()">Conectar y continuar</button>
+    <p class="setup-skip">¿Ya configurado? <a onclick="skipSetup()">Ir al login directamente</a></p>
+    <details class="setup-sql">
+      <summary>📋 Ver SQL para crear las tablas en Supabase</summary>
+      <div class="sql-block">-- 1. EMPLEADOS
+CREATE TABLE empleados (
+  id BIGSERIAL PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  dni TEXT UNIQUE NOT NULL,
+  pin TEXT NOT NULL,
+  sector TEXT DEFAULT 'General',
+  turno_inicio TEXT DEFAULT '08:00',
+  turno_fin TEXT DEFAULT '17:00',
+  activo BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. UBICACIONES
+CREATE TABLE ubicaciones (
+  id BIGSERIAL PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  latitud DECIMAL(10,7) NOT NULL,
+  longitud DECIMAL(10,7) NOT NULL,
+  radio_metros INTEGER DEFAULT 300,
+  activa BOOLEAN DEFAULT true,
+  orden INTEGER DEFAULT 0
+);
+
+-- 3. REGISTROS
+CREATE TABLE registros (
+  id BIGSERIAL PRIMARY KEY,
+  empleado_id BIGINT REFERENCES empleados(id),
+  dni TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  sector TEXT,
+  tipo TEXT CHECK(tipo IN ('ingreso','salida')),
+  ubicacion_id BIGINT REFERENCES ubicaciones(id),
+  ubicacion_nombre TEXT,
+  latitud DECIMAL(10,7),
+  longitud DECIMAL(10,7),
+  precision_m INTEGER,
+  fecha DATE NOT NULL DEFAULT CURRENT_DATE,
+  hora TEXT NOT NULL,
+  timestamp TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 4. RLS (habilitar acceso público para esta demo)
+ALTER TABLE empleados ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ubicaciones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE registros ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "public_all" ON empleados FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "public_all" ON ubicaciones FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "public_all" ON registros FOR ALL USING (true) WITH CHECK (true);
+
+-- 5. UBICACIONES INICIALES
+INSERT INTO ubicaciones (nombre, latitud, longitud, radio_metros, orden) VALUES
+('Base Maipú - R. Peña 5321', -32.9850, -68.7720, 300, 1),
+('Estadía Mendoza 2', -32.8908, -68.8272, 300, 2),
+('Estadía Mendoza 3', -32.8700, -68.8400, 300, 3),
+('Obra Rincón - Neuquén', -38.9500, -68.0700, 500, 4),
+('Obra Aniello - Neuquén', -38.9800, -68.1200, 500, 5),
+('Ubicación 6', -32.9000, -68.8000, 300, 6),
+('Ubicación 7', -32.9100, -68.8100, 300, 7),
+('Ubicación 8', -32.9200, -68.8200, 300, 8),
+('Ubicación 9', -32.9300, -68.8300, 300, 9),
+('Ubicación 10', -32.9400, -68.8400, 300, 10);</div>
+    </details>
+  </div>
+</div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="screen-login" class="screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="lbrand"><div class="lic">📍</div><h1>AsistenciaGPS Pro</h1></div>
+      <p id="login-sub">Cargando ubicaciones...</p>
+    </div>
+    <div class="login-tabs">
+      <div class="ltab active" onclick="setLMode('emp')">Empleado</div>
+      <div class="ltab" onclick="setLMode('rrhh')">RRHH</div>
+    </div>
+    <div id="lf-emp">
+      <div class="field"><label>DNI</label><input type="text" id="l-dni" placeholder="30123456" inputmode="numeric" maxlength="12"></div>
+      <div class="field"><label>PIN</label><input type="password" id="l-pin" placeholder="••••" maxlength="20"></div>
+    </div>
+    <div id="lf-rrhh" style="display:none">
+      <div class="field"><label>Usuario</label><input type="text" id="l-user" placeholder="admin"></div>
+      <div class="field"><label>Contraseña</label><input type="password" id="l-pass" placeholder="••••••"></div>
+    </div>
+    <button class="btn-primary" id="btn-login" onclick="doLogin()">Ingresar</button>
+    <p class="lerr" id="lerr">Credenciales incorrectas.</p>
+    <p class="lhint">Los accesos de empleados los gestiona RRHH.<br>Demo RRHH: <b>admin</b> / <b>admin123</b></p>
+  </div>
+</div>
+
+<!-- ═══ EMPLOYEE ═══ -->
+<div id="screen-emp" class="screen">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">📍</div>
+      <div><div class="tb-title">AsistenciaGPS</div><div class="tb-sub" id="e-location-name">–</div></div>
+    </div>
+    <div class="tb-right">
+      <div class="conn-indicator"><div class="conn-dot" id="conn-dot-e"></div><span id="conn-txt-e">–</span></div>
+      <div class="upill"><div class="uavatar" id="e-avatar">?</div><span id="e-uname">–</span></div>
+      <button class="btn-out" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+  <div class="emp-body">
+    <div class="gps-card">
+      <div class="gps-head">
+        <div class="gps-status-row"><div class="gpsdot seek" id="gdot"></div><div class="gps-msg" id="gmsg">Obteniendo GPS...</div></div>
+        <div class="zchip unk" id="zchip">– –</div>
+      </div>
+      <div class="gps-coords" id="gcoords">lat: – · lon: –</div>
+      <div class="zone-detected" id="zone-detected">📍 Zona detectada: –</div>
+      <div class="dist-wrap"><div class="dist-bar" id="dbar" style="width:0%"></div></div>
+      <div class="dist-lbl" id="dlbl">Calculando distancia...</div>
+    </div>
+    <div class="stats-row">
+      <div class="sbox"><div class="slbl">Estado</div><div class="sval" id="e-estado">–</div><div class="ssub" id="e-estado-sub">–</div></div>
+      <div class="sbox"><div class="slbl">Tiempo en base</div><div class="sval" id="e-tiempo">0h 0m</div><div class="ssub">hoy</div></div>
+    </div>
+    <div class="action-card">
+      <h3>Registrar movimiento</h3>
+      <button class="btn-ingreso" id="btn-action" onclick="registerEvent()" disabled>⏳ Esperando GPS...</button>
+    </div>
+    <div class="hist-card">
+      <h3>Mis movimientos hoy</h3>
+      <div id="e-log-list"><div class="empty"><div class="ei">📋</div>Sin movimientos hoy</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RRHH ═══ -->
+<div id="screen-rrhh" class="screen">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">📍</div>
+      <div><div class="tb-title">AsistenciaGPS Pro · RRHH</div><div class="tb-sub">Panel unificado</div></div>
+    </div>
+    <div class="tb-right">
+      <div class="conn-indicator"><div class="conn-dot" id="conn-dot-r"></div><span id="conn-txt-r">–</span></div>
+      <div class="upill"><div class="uavatar rrhh">HR</div><span>RRHH</span></div>
+      <button class="btn-out" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+  <div class="rrhh-layout">
+    <nav class="sidebar">
+      <div class="sidebar-section">Principal</div>
+      <div class="sitem active" onclick="rTab('dashboard')"><span class="si">📊</span> Dashboard</div>
+      <div class="sitem" onclick="rTab('hoy')"><span class="si">📅</span> Asistencia hoy</div>
+      <div class="sitem" onclick="rTab('alertas')"><span class="si">🔔</span> Alertas <span id="alert-badge" style="background:var(--rm);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px;display:none"></span></div>
+      <div class="sidebar-section">Gestión</div>
+      <div class="sitem" onclick="rTab('empleados')"><span class="si">👥</span> Empleados</div>
+      <div class="sitem" onclick="rTab('ubicaciones')"><span class="si">📍</span> Ubicaciones</div>
+      <div class="sitem" onclick="rTab('importar')"><span class="si">📄</span> Importar</div>
+      <div class="sidebar-section">Sistema</div>
+      <div class="sitem" onclick="rTab('config')"><span class="si">⚙️</span> Configuración</div>
+    </nav>
+    <div class="rrhh-main">
+
+      <!-- DASHBOARD -->
+      <div id="tab-dashboard" class="rtab active">
+        <div class="ph">
+          <div><div class="ph-title">Dashboard</div><div class="ph-sub" id="dash-date">–</div></div>
+          <div class="ph-actions">
+            <button class="bsm" onclick="refreshAll()">↻ Actualizar</button>
+            <button class="bsm dark" onclick="exportCSV()">⬇ Exportar CSV</button>
+          </div>
+        </div>
+        <div class="mrow">
+          <div class="mcard g"><div class="ml">En base ahora</div><div class="mv" id="m-present">–</div><div class="ms">empleados</div></div>
+          <div class="mcard b"><div class="ml">Ingresaron hoy</div><div class="mv" id="m-in">–</div><div class="ms">del total</div></div>
+          <div class="mcard r"><div class="ml">Ausentes</div><div class="mv" id="m-absent">–</div><div class="ms">sin registro</div></div>
+          <div class="mcard a"><div class="ml">Tardanzas</div><div class="mv" id="m-late">–</div><div class="ms">hoy</div></div>
+        </div>
+        <!-- por ubicacion -->
+        <div class="tc">
+          <div class="tc-head"><h3>Estado por ubicación</h3></div>
+          <table><thead><tr><th>Ubicación</th><th>En base</th><th>Ingresaron</th><th>Ausentes</th></tr></thead>
+          <tbody id="dash-zones-body"></tbody></table>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><h3>Actividad en tiempo real</h3></div>
+          <table><thead><tr><th>Empleado</th><th>DNI</th><th>Sector</th><th>Ubicación</th><th>Último evento</th><th>Hora</th><th>Estado</th></tr></thead>
+          <tbody id="dash-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ASISTENCIA HOY -->
+      <div id="tab-hoy" class="rtab">
+        <div class="ph">
+          <div><div class="ph-title">Asistencia del día</div><div class="ph-sub" id="hoy-date">–</div></div>
+          <div class="ph-actions">
+            <select class="sinput" id="hoy-zone-filter" onchange="renderHoy()" style="width:auto">
+              <option value="">Todas las ubicaciones</option>
+            </select>
+            <button class="bsm dark" onclick="exportCSV()">⬇ CSV</button>
+          </div>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><h3>Todos los movimientos</h3><input class="sinput" type="text" placeholder="Buscar empleado..." oninput="renderHoy(this.value)"></div>
+          <table><thead><tr><th>Hora</th><th>Empleado</th><th>DNI</th><th>Sector</th><th>Evento</th><th>Ubicación</th><th>GPS</th><th>Acc.</th><th></th></tr></thead>
+          <tbody id="hoy-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ALERTAS -->
+      <div id="tab-alertas" class="rtab">
+        <div class="ph"><div><div class="ph-title">Alertas del día</div><div class="ph-sub">Situaciones que requieren atención</div></div></div>
+        <div id="alertas-list"></div>
+      </div>
+
+      <!-- EMPLEADOS -->
+      <div id="tab-empleados" class="rtab">
+        <div class="ph">
+          <div><div class="ph-title">Gestión de empleados</div><div class="ph-sub" id="emp-count">–</div></div>
+          <div class="ph-actions">
+            <button class="bsm" onclick="openAddEmp()">+ Agregar</button>
+            <button class="bsm dark" onclick="exportEmps()">⬇ Exportar</button>
+          </div>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><h3>Nómina</h3><input class="sinput" type="text" placeholder="Buscar..." oninput="renderEmps(this.value)"><select class="sinput" id="emp-sector-filter" onchange="renderEmps()" style="width:auto;margin-left:4px"><option value="">Todos los sectores</option></select></div>
+          <table><thead><tr><th>Nombre</th><th>DNI</th><th>PIN</th><th>Sector</th><th>Turno</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="emps-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- UBICACIONES -->
+      <div id="tab-ubicaciones" class="rtab">
+        <div class="ph">
+          <div><div class="ph-title">Gestión de ubicaciones</div><div class="ph-sub">Editá las 10 zonas GPS</div></div>
+          <div class="ph-actions"><button class="bsm dark" onclick="saveZones()">💾 Guardar todas</button></div>
+        </div>
+        <div id="zones-list"></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:.5rem">💡 Podés encontrar coordenadas exactas en <b>maps.google.com</b> → clic derecho sobre el lugar → copiar lat,lng</p>
+      </div>
+
+      <!-- IMPORTAR -->
+      <div id="tab-importar" class="rtab">
+        <div class="ph"><div><div class="ph-title">Importar empleados</div><div class="ph-sub">Google Sheets o CSV</div></div></div>
+        <div class="sheet-card">
+          <h3>📊 Desde Google Sheets (CSV publicado)</h3>
+          <p>Publicá tu planilla como CSV y pegá el link. RRHH actualiza la nómina completa con un clic.</p>
+          <div class="url-row">
+            <input type="text" id="sheets-url" placeholder="https://docs.google.com/spreadsheets/d/.../export?format=csv&gid=0">
+            <button class="bsm dark" onclick="importSheets()">Importar</button>
+          </div>
+          <div class="hint-box">Columnas requeridas (fila 1 = encabezados):<br>nombre · dni · pin · sector · turno_inicio · turno_fin · activo<br><br>Archivo → Compartir → Publicar en la web → Seleccionar hoja → CSV → Copiar link</div>
+          <div id="sheets-result" style="margin-top:.75rem;font-size:12px;display:none"></div>
+        </div>
+        <div class="sheet-card">
+          <h3>📁 Desde archivo CSV local</h3>
+          <p>Subí un archivo con el mismo formato desde tu PC.</p>
+          <input type="file" id="csv-file" accept=".csv" onchange="importCSVFile(this)" style="font-size:13px">
+          <div id="csv-result" style="margin-top:.75rem;font-size:12px;display:none"></div>
+        </div>
+        <div class="sheet-card">
+          <h3>⬇ Plantilla CSV</h3>
+          <p>Descargá la plantilla para completar en Excel o Google Sheets.</p>
+          <button class="bsm" onclick="dlTemplate()">Descargar plantilla.csv</button>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div id="tab-config" class="rtab">
+        <div class="ph"><div><div class="ph-title">Configuración</div><div class="ph-sub">Sistema y credenciales</div></div></div>
+        <div class="sheet-card">
+          <h3>⏰ Turno por defecto</h3>
+          <div class="fgrid" style="margin-top:1rem">
+            <div class="field"><label>Inicio</label><input type="time" id="cfg-start" value="08:00"></div>
+            <div class="field"><label>Fin</label><input type="time" id="cfg-end" value="17:00"></div>
+            <div class="field"><label>Tolerancia tardanza (min)</label><input type="number" id="cfg-tol" value="15" min="0" max="60"></div>
+          </div>
+        </div>
+        <div class="sheet-card">
+          <h3>🔐 Acceso RRHH</h3>
+          <div class="fgrid" style="margin-top:1rem">
+            <div class="field"><label>Usuario</label><input type="text" id="cfg-user" value="admin"></div>
+            <div class="field"><label>Nueva contraseña</label><input type="password" id="cfg-pass" placeholder="Dejar vacío para no cambiar"></div>
+          </div>
+        </div>
+        <div class="sheet-card">
+          <h3>🗄️ Supabase</h3>
+          <div class="fgrid" style="margin-top:1rem">
+            <div class="field full"><label>URL</label><input type="text" id="cfg-sburl" placeholder="https://xxx.supabase.co"></div>
+            <div class="field full"><label>Anon Key</label><input type="text" id="cfg-sbkey" placeholder="eyJ..."></div>
+          </div>
+        </div>
+        <button class="bsm dark" style="padding:10px 20px" onclick="saveConfig()">Guardar configuración</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALES ═══ -->
+<div class="moverlay" id="m-emp">
+  <div class="modal">
+    <div class="mhead"><span class="mtitle" id="m-emp-title">Agregar empleado</span><button class="mclose" onclick="closeM('m-emp')">✕</button></div>
+    <div class="mbody">
+      <div class="fgrid">
+        <div class="field full"><label>Nombre completo</label><input type="text" id="me-name" placeholder="Apellido, Nombre"></div>
+        <div class="field"><label>DNI</label><input type="text" id="me-dni" inputmode="numeric"></div>
+        <div class="field"><label>PIN</label><input type="text" id="me-pin" maxlength="20"></div>
+        <div class="field"><label>Sector</label><select id="me-sector"><option>Administración</option><option>Operaciones</option><option>Logística</option><option>Mantenimiento</option><option>Ventas</option><option>Seguridad</option><option>RRHH</option><option>Otro</option></select></div>
+        <div class="field"><label>Estado</label><select id="me-active"><option value="true">Activo</option><option value="false">Inactivo</option></select></div>
+        <div class="field"><label>Inicio turno</label><input type="time" id="me-ts" value="08:00"></div>
+        <div class="field"><label>Fin turno</label><input type="time" id="me-te" value="17:00"></div>
+      </div>
+    </div>
+    <div class="mfooter"><button class="bsm" onclick="closeM('m-emp')">Cancelar</button><button class="bsm dark" onclick="saveEmp()">Guardar</button></div>
+  </div>
+</div>
+
+<div class="moverlay" id="m-logs">
+  <div class="modal wide">
+    <div class="mhead"><span class="mtitle" id="m-logs-title">Registros</span><button class="mclose" onclick="closeM('m-logs')">✕</button></div>
+    <div class="mbody"><div id="m-logs-body"></div></div>
+    <div class="mfooter"><button class="bsm dark" onclick="closeM('m-logs')">Cerrar</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+//  SUPABASE INIT
+// ════════════════════════════════════════════
+const { createClient } = supabase;
+let sb = null;
+let CFG = {
+  shiftStart:'08:00', shiftEnd:'17:00', tolerance:15,
+  rrhhUser:'admin', rrhhPass:'admin123',
+  sbUrl: localStorage.getItem('sb_url')||'',
+  sbKey: localStorage.getItem('sb_key')||''
+};
+let savedCfg = localStorage.getItem('gps_cfg3');
+if(savedCfg) CFG = Object.assign(CFG, JSON.parse(savedCfg));
+
+function initSupabase(url, key){
+  try{
+    sb = createClient(url, key);
+    document.querySelectorAll('.conn-dot').forEach(d=>d.className='conn-dot ok');
+    document.querySelectorAll('[id^="conn-txt"]').forEach(t=>t.textContent='Conectado');
+    return true;
+  } catch(e){ return false; }
+}
+
+// ════════════════════════════════════════════
+//  SETUP
+// ════════════════════════════════════════════
+async function doSetup(){
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  if(!url||!key){ toast('Completá URL y Key','err'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  CFG.sbUrl=url; CFG.sbKey=key;
+  if(initSupabase(url,key)){
+    toast('Conectado correctamente','ok');
+    setTimeout(()=>showScreen('login'), 800);
+    loadLocationsForLogin();
+  } else { toast('Error al conectar. Verificá las credenciales.','err'); }
+}
+function skipSetup(){
+  if(CFG.sbUrl && CFG.sbKey){ initSupabase(CFG.sbUrl, CFG.sbKey); }
+  showScreen('login'); loadLocationsForLogin();
+}
+
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let currentUser = null;
+let gps = {lat:null, lng:null, acc:null};
+let zones = [];
+let watchId = null;
+let editEmpId = null;
+let allEmps = [];
+let todayLogs = [];
+
+// Fallback local cuando no hay Supabase
+const LOCAL_EMPS_KEY = 'local_emps_v2';
+const LOCAL_LOGS_KEY = 'local_logs_v2';
+const LOCAL_ZONES_KEY = 'local_zones_v2';
+
+const DEFAULT_ZONES = [
+  {id:1,nombre:'Base Maipú - R. Peña 5321',latitud:-32.9850,longitud:-68.7720,radio_metros:300,activa:true,orden:1},
+  {id:2,nombre:'Estadía Mendoza 2',latitud:-32.8908,longitud:-68.8272,radio_metros:300,activa:true,orden:2},
+  {id:3,nombre:'Estadía Mendoza 3',latitud:-32.8700,longitud:-68.8400,radio_metros:300,activa:true,orden:3},
+  {id:4,nombre:'Obra Rincón - Neuquén',latitud:-38.9500,longitud:-68.0700,radio_metros:500,activa:true,orden:4},
+  {id:5,nombre:'Obra Aniello - Neuquén',latitud:-38.9800,longitud:-68.1200,radio_metros:500,activa:true,orden:5},
+  {id:6,nombre:'Ubicación 6',latitud:-32.9000,longitud:-68.8000,radio_metros:300,activa:true,orden:6},
+  {id:7,nombre:'Ubicación 7',latitud:-32.9100,longitud:-68.8100,radio_metros:300,activa:true,orden:7},
+  {id:8,nombre:'Ubicación 8',latitud:-32.9200,longitud:-68.8200,radio_metros:300,activa:true,orden:8},
+  {id:9,nombre:'Ubicación 9',latitud:-32.9300,longitud:-68.8300,radio_metros:300,activa:true,orden:9},
+  {id:10,nombre:'Ubicación 10',latitud:-32.9400,longitud:-68.8400,radio_metros:300,activa:true,orden:10},
+];
+
+function getLocalEmps(){ return JSON.parse(localStorage.getItem(LOCAL_EMPS_KEY)||'[]'); }
+function saveLocalEmps(e){ localStorage.setItem(LOCAL_EMPS_KEY,JSON.stringify(e)); }
+function getLocalLogs(){ return JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY)||'[]'); }
+function saveLocalLogs(l){ localStorage.setItem(LOCAL_LOGS_KEY,JSON.stringify(l)); }
+function getLocalZones(){ return JSON.parse(localStorage.getItem(LOCAL_ZONES_KEY)||JSON.stringify(DEFAULT_ZONES)); }
+function saveLocalZones(z){ localStorage.setItem(LOCAL_ZONES_KEY,JSON.stringify(z)); }
+
+// ════════════════════════════════════════════
+//  DB WRAPPERS (Supabase + local fallback)
+// ════════════════════════════════════════════
+async function dbGetEmps(){
+  if(sb){ const {data}=await sb.from('empleados').select('*').order('nombre'); return data||[]; }
+  return getLocalEmps();
+}
+async function dbUpsertEmp(emp){
+  if(sb){ if(emp.id){ await sb.from('empleados').update(emp).eq('id',emp.id); } else { await sb.from('empleados').insert(emp); } return; }
+  const emps=getLocalEmps();
+  if(emp.id){ const i=emps.findIndex(e=>e.id===emp.id); if(i>=0) emps[i]=emp; } else { emp.id=Date.now(); emps.push(emp); }
+  saveLocalEmps(emps);
+}
+async function dbDeleteEmp(id){
+  if(sb){ await sb.from('empleados').delete().eq('id',id); return; }
+  saveLocalEmps(getLocalEmps().filter(e=>e.id!==id));
+}
+async function dbGetZones(){
+  if(sb){ const {data}=await sb.from('ubicaciones').select('*').order('orden'); return data||DEFAULT_ZONES; }
+  return getLocalZones();
+}
+async function dbSaveZones(zones){
+  if(sb){ for(const z of zones){ await sb.from('ubicaciones').upsert(z); } return; }
+  saveLocalZones(zones);
+}
+async function dbInsertLog(log){
+  if(sb){ await sb.from('registros').insert(log); return; }
+  const logs=getLocalLogs(); logs.push({...log,id:Date.now()}); saveLocalLogs(logs);
+}
+async function dbDeleteLog(id){
+  if(sb){ await sb.from('registros').delete().eq('id',id); return; }
+  saveLocalLogs(getLocalLogs().filter(l=>l.id!==id));
+}
+async function dbGetTodayLogs(){
+  const today=todayKey();
+  if(sb){ const {data}=await sb.from('registros').select('*').eq('fecha',today).order('timestamp'); return data||[]; }
+  return getLocalLogs().filter(l=>l.fecha===today);
+}
+async function dbGetEmpLogs(dni){
+  const today=todayKey();
+  if(sb){ const {data}=await sb.from('registros').select('*').eq('dni',dni).eq('fecha',today).order('timestamp'); return data||[]; }
+  return getLocalLogs().filter(l=>l.dni===dni&&l.fecha===today);
+}
+
+// ════════════════════════════════════════════
+//  SCREENS
+// ════════════════════════════════════════════
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+
+// ════════════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════════════
+function setLMode(m){
+  document.getElementById('lf-emp').style.display=m==='emp'?'block':'none';
+  document.getElementById('lf-rrhh').style.display=m==='rrhh'?'block':'none';
+  document.querySelectorAll('.ltab').forEach((t,i)=>t.classList.toggle('active',i===(m==='emp'?0:1)));
+  document.getElementById('lerr').classList.remove('show');
+}
+async function loadLocationsForLogin(){
+  zones = await dbGetZones();
+  const names = zones.filter(z=>z.activa).map(z=>z.nombre).join(' · ');
+  document.getElementById('login-sub').textContent = zones.length ? names.slice(0,60)+(names.length>60?'...':'') : 'Sistema multisede';
+}
+async function doLogin(){
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true; btn.innerHTML='<span class="loader"></span>';
+  const isRrhh = document.getElementById('lf-rrhh').style.display!=='none';
+  if(isRrhh){
+    const u=document.getElementById('l-user').value.trim();
+    const p=document.getElementById('l-pass').value.trim();
+    if(u===CFG.rrhhUser&&p===CFG.rrhhPass){ currentUser={role:'rrhh'}; btn.disabled=false; btn.textContent='Ingresar'; showRRHH(); return; }
+    document.getElementById('lerr').textContent='Credenciales incorrectas.'; document.getElementById('lerr').classList.add('show');
+  } else {
+    const dni=document.getElementById('l-dni').value.trim();
+    const pin=document.getElementById('l-pin').value.trim();
+    allEmps = await dbGetEmps();
+    const emp=allEmps.find(e=>e.dni===dni&&e.pin===pin&&e.activo!==false&&e.activo!=='false');
+    if(emp){ currentUser=emp; btn.disabled=false; btn.textContent='Ingresar'; showEMP(); return; }
+    document.getElementById('lerr').textContent='DNI o PIN incorrecto.'; document.getElementById('lerr').classList.add('show');
+  }
+  btn.disabled=false; btn.textContent='Ingresar';
+}
+document.querySelectorAll('#screen-login input').forEach(i=>i.addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
+
+function doLogout(){
+  if(watchId){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  currentUser=null; gps={lat:null,lng:null,acc:null};
+  ['l-dni','l-pin','l-user','l-pass'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('lerr').classList.remove('show');
+  loadLocationsForLogin();
+  showScreen('login');
+}
+
+// ════════════════════════════════════════════
+//  EMPLOYEE SCREEN
+// ════════════════════════════════════════════
+async function showEMP(){
+  showScreen('emp');
+  const n=currentUser.nombre||currentUser.name||'';
+  const parts=n.split(',');
+  document.getElementById('e-avatar').textContent=(parts[1]?parts[1].trim()[0]:''+(parts[0][0]||'')).toUpperCase().slice(0,2)||n.slice(0,2).toUpperCase();
+  document.getElementById('e-uname').textContent=parts[0]||n;
+  zones = await dbGetZones();
+  startGPS();
+  await renderEmpLog();
+  updateEmpStats();
+}
+
+// ════════════════════════════════════════════
+//  GPS
+// ════════════════════════════════════════════
+function d2r(d){ return d*Math.PI/180; }
+function haversine(la1,lo1,la2,lo2){
+  const R=6371000,dla=d2r(la2-la1),dlo=d2r(lo2-lo1);
+  const a=Math.sin(dla/2)**2+Math.cos(d2r(la1))*Math.cos(d2r(la2))*Math.sin(dlo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function detectZone(lat,lng){
+  for(const z of zones){
+    if(!z.activa) continue;
+    const dist=haversine(z.latitud,z.longitud,lat,lng);
+    if(dist<=z.radio_metros) return {zone:z,dist:Math.round(dist)};
+  }
+  // return closest
+  let closest=null,minDist=Infinity;
+  for(const z of zones){
+    if(!z.activa) continue;
+    const d=haversine(z.latitud,z.longitud,lat,lng);
+    if(d<minDist){minDist=d;closest=z;}
+  }
+  return {zone:null,dist:Math.round(minDist),closest};
+}
+
+function startGPS(){
+  if(!navigator.geolocation){ setGPSErr('GPS no disponible en este dispositivo'); return; }
+  watchId=navigator.geolocation.watchPosition(
+    pos=>{
+      gps.lat=pos.coords.latitude; gps.lng=pos.coords.longitude; gps.acc=Math.round(pos.coords.accuracy);
+      updateGPSUI();
+    },
+    err=>{ const m=['','Permiso denegado','Posición no disponible','Tiempo agotado']; setGPSErr(m[err.code]||'Error GPS'); },
+    {enableHighAccuracy:true,timeout:15000,maximumAge:8000}
+  );
+}
+function updateGPSUI(){
+  if(!gps.lat) return;
+  const {zone,dist,closest}=detectZone(gps.lat,gps.lng);
+  const inside=!!zone;
+  document.getElementById('gdot').className='gpsdot '+(inside?'on':'err');
+  document.getElementById('gmsg').textContent=inside?`✓ En ${zone.nombre}`:`Fuera de zona (${dist}m)`;
+  document.getElementById('gcoords').textContent=`lat: ${gps.lat.toFixed(5)} · lon: ${gps.lng.toFixed(5)} · ±${gps.acc}m`;
+  const chip=document.getElementById('zchip');
+  chip.className='zchip '+(inside?'in':'out');
+  chip.textContent=inside?'En base':'Fuera';
+  const zd=document.getElementById('zone-detected');
+  if(inside){ zd.className='zone-detected show'; zd.textContent='📍 Zona: '+zone.nombre; }
+  else { zd.className='zone-detected'; }
+  const ref=inside?zone:(closest||zones[0]);
+  const refDist=ref?haversine(ref.latitud,ref.longitud,gps.lat,gps.lng):dist;
+  const radio=ref?ref.radio_metros:300;
+  const pct=inside?Math.max(10,100-Math.round((dist/radio)*80)):0;
+  document.getElementById('dbar').style.width=pct+'%';
+  document.getElementById('dbar').className='dist-bar'+(inside?'':' far');
+  document.getElementById('dlbl').textContent=inside?`A ${dist}m del centro (radio: ${radio}m)`:`Más cercano: ${ref?ref.nombre:'–'} a ${Math.round(refDist)}m`;
+  document.getElementById('e-location-name').textContent=inside?zone.nombre:'Sin zona activa';
+  updateActionBtn(inside, zone);
+}
+function setGPSErr(msg){
+  document.getElementById('gdot').className='gpsdot err';
+  document.getElementById('gmsg').textContent=msg;
+  document.getElementById('zchip').className='zchip unk';
+  document.getElementById('zchip').textContent='Sin GPS';
+  updateActionBtn(false,null);
+}
+
+// ════════════════════════════════════════════
+//  REGISTER EVENT
+// ════════════════════════════════════════════
+function todayKey(){ return new Date().toISOString().split('T')[0]; }
+function nowTime(){ return new Date().toTimeString().slice(0,5); }
+
+async function updateActionBtn(inside, zone){
+  const btn=document.getElementById('btn-action');
+  if(!gps.lat){ btn.disabled=true; btn.textContent='⏳ Esperando GPS...'; btn.className='btn-ingreso'; return; }
+  const logs=await dbGetEmpLogs(currentUser.dni);
+  const last=logs.length?logs[logs.length-1]:null;
+  const isIn=last&&last.tipo==='ingreso';
+  btn.disabled=false;
+  if(!isIn){ btn.className='btn-ingreso'; btn.textContent='✅ Registrar Ingreso'; }
+  else { btn.className='btn-salida'; btn.textContent='🚪 Registrar Salida'; }
+}
+
+async function registerEvent(){
+  const btn=document.getElementById('btn-action'); btn.disabled=true;
+  if(!gps.lat){ toast('GPS no disponible','err'); btn.disabled=false; return; }
+  const {zone}=detectZone(gps.lat,gps.lng);
+  const logs=await dbGetEmpLogs(currentUser.dni);
+  const last=logs.length?logs[logs.length-1]:null;
+  const tipo=(!last||last.tipo==='salida')?'ingreso':'salida';
+  if(tipo==='ingreso'&&!zone){ toast('Debés estar dentro de una zona para registrar ingreso','err'); btn.disabled=false; return; }
+  if(tipo==='salida'&&zone){ if(!confirm('Estás dentro de la zona. ¿Confirmar salida?')){ btn.disabled=false; return; } }
+  const log={
+    empleado_id:currentUser.id||null, dni:currentUser.dni,
+    nombre:currentUser.nombre||currentUser.name,
+    sector:currentUser.sector,tipo,
+    ubicacion_id:zone?zone.id:null, ubicacion_nombre:zone?zone.nombre:'Fuera de zona',
+    latitud:gps.lat,longitud:gps.lng,precision_m:gps.acc,
+    fecha:todayKey(),hora:nowTime(),timestamp:new Date().toISOString()
+  };
+  await dbInsertLog(log);
+  toast((tipo==='ingreso'?'Ingreso':'Salida')+' registrado a las '+log.hora,'ok');
+  await renderEmpLog(); updateEmpStats(); updateActionBtn(!!zone,zone);
+  btn.disabled=false;
+}
+
+async function renderEmpLog(){
+  const logs=await dbGetEmpLogs(currentUser.dni);
+  const c=document.getElementById('e-log-list');
+  if(!logs.length){ c.innerHTML='<div class="empty"><div class="ei">📋</div>Sin movimientos hoy</div>'; return; }
+  c.innerHTML=[...logs].reverse().map(l=>`
+    <div class="log-row">
+      <div class="ldot ${l.tipo==='ingreso'?'in':'out'}"></div>
+      <div class="linfo">
+        <div class="ltype ${l.tipo==='ingreso'?'in':'out'}">${l.tipo==='ingreso'?'Ingreso':'Salida'}</div>
+        <div class="lmeta">${l.ubicacion_nombre||'–'} · ±${l.precision_m||0}m</div>
+      </div>
+      <div class="ltime">${l.hora}</div>
+    </div>`).join('');
+}
+
+async function updateEmpStats(){
+  const logs=await dbGetEmpLogs(currentUser.dni);
+  let mins=0,lastIn=null;
+  for(const l of logs){
+    if(l.tipo==='ingreso') lastIn=new Date(l.timestamp).getTime();
+    else if(l.tipo==='salida'&&lastIn){ mins+=(new Date(l.timestamp).getTime()-lastIn)/60000; lastIn=null; }
+  }
+  if(lastIn) mins+=(Date.now()-lastIn)/60000;
+  document.getElementById('e-tiempo').textContent=`${Math.floor(mins/60)}h ${Math.round(mins%60)}m`;
+  const last=logs.length?logs[logs.length-1]:null;
+  document.getElementById('e-estado').textContent=last?(last.tipo==='ingreso'?'En base':'Fuera de base'):'Sin registros';
+  document.getElementById('e-estado-sub').textContent=last?'Último: '+last.hora:'Turno: '+(currentUser.turno_inicio||CFG.shiftStart)+' – '+(currentUser.turno_fin||CFG.shiftEnd);
+}
+
+// ════════════════════════════════════════════
+//  RRHH SCREEN
+// ════════════════════════════════════════════
+async function showRRHH(){
+  showScreen('rrhh');
+  document.getElementById('dash-date').textContent=fmtDate(new Date());
+  document.getElementById('hoy-date').textContent=fmtDate(new Date());
+  if(CFG.sbUrl&&CFG.sbKey&&!sb) initSupabase(CFG.sbUrl,CFG.sbKey);
+  zones=await dbGetZones(); allEmps=await dbGetEmps();
+  await refreshAll();
+  renderZonesConfig();
+  populateZoneFilter();
+  populateSectorFilter();
+}
+
+async function refreshAll(){
+  todayLogs=await dbGetTodayLogs();
+  await renderDashboard(); await renderHoy(); renderAlertas(); renderEmps();
+}
+
+function rTab(name){
+  const tabs=['dashboard','hoy','alertas','empleados','ubicaciones','importar','config'];
+  document.querySelectorAll('.sitem').forEach((i,idx)=>i.classList.toggle('active',tabs[idx]===name));
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));
+  const el=document.getElementById('tab-'+name);
+  if(el) el.classList.add('active');
+  if(name==='dashboard') refreshAll();
+  if(name==='hoy') renderHoy();
+  if(name==='alertas') renderAlertas();
+  if(name==='empleados'){ allEmps.length||dbGetEmps().then(e=>{allEmps=e;renderEmps();}); renderEmps(); }
+  if(name==='ubicaciones') renderZonesConfig();
+}
+
+// ── DASHBOARD ──
+async function renderDashboard(){
+  const emps=allEmps.filter(e=>e.activo!==false&&e.activo!=='false');
+  const logs=todayLogs;
+  const [sh,sm]=CFG.shiftStart.split(':').map(Number);
+  const today=todayKey();
+  const shiftMs=new Date(today).getTime()+(sh*60+sm+CFG.tolerance)*60000;
+  const lastEvent={}, inDnis=new Set(), lateDnis=new Set();
+  for(const l of logs){
+    if(!lastEvent[l.dni]||new Date(l.timestamp)>new Date(lastEvent[l.dni].timestamp)) lastEvent[l.dni]=l;
+    if(l.tipo==='ingreso'){ inDnis.add(l.dni); if(new Date(l.timestamp).getTime()>shiftMs) lateDnis.add(l.dni); }
+  }
+  const presentDnis=new Set(Object.entries(lastEvent).filter(([,ev])=>ev.tipo==='ingreso').map(([dni])=>dni));
+  const absentCount=emps.filter(e=>!inDnis.has(e.dni)).length;
+  document.getElementById('m-present').textContent=presentDnis.size;
+  document.getElementById('m-in').textContent=inDnis.size;
+  document.getElementById('m-absent').textContent=absentCount;
+  document.getElementById('m-late').textContent=lateDnis.size;
+
+  // by zone
+  const zoneStats={};
+  for(const z of zones){ zoneStats[z.id]={nombre:z.nombre,present:new Set(),inToday:new Set(),empTotal:0}; }
+  for(const l of logs){
+    const zid=l.ubicacion_id;
+    if(!zid||!zoneStats[zid]) continue;
+    if(l.tipo==='ingreso') zoneStats[zid].inToday.add(l.dni);
+    if(lastEvent[l.dni]&&lastEvent[l.dni].tipo==='ingreso'&&lastEvent[l.dni].ubicacion_id===zid) zoneStats[zid].present.add(l.dni);
+  }
+  document.getElementById('dash-zones-body').innerHTML=zones.filter(z=>z.activa).map(z=>{
+    const s=zoneStats[z.id]||{nombre:z.nombre,present:new Set(),inToday:new Set()};
+    return`<tr><td><b>${z.nombre}</b></td><td><span class="badge in">${s.present.size}</span></td><td>${s.inToday.size}</td><td>–</td></tr>`;
+  }).join('');
+
+  // activity
+  document.getElementById('dash-body').innerHTML=emps.length?emps.map(e=>{
+    const ev=lastEvent[e.dni];
+    const inside=ev&&ev.tipo==='ingreso';
+    return`<tr>
+      <td><b>${e.nombre||e.name}</b></td>
+      <td class="mono">${e.dni}</td>
+      <td>${e.sector||'–'}</td>
+      <td style="font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ev?ev.ubicacion_nombre||'–':'–'}</td>
+      <td>${ev?(ev.tipo==='ingreso'?'Ingreso':'Salida'):'–'}</td>
+      <td class="mono">${ev?ev.hora:'–'}</td>
+      <td><span class="badge ${inside?'in':ev?'out':'inactive'}">${inside?'En base':ev?'Fuera':'Sin registro'}</span></td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="7"><div class="empty">Sin empleados registrados</div></td></tr>';
+}
+
+// ── HOY ──
+async function renderHoy(filter=''){
+  const zf=document.getElementById('hoy-zone-filter')?.value||'';
+  let logs=[...todayLogs].reverse();
+  if(filter) logs=logs.filter(l=>(l.nombre||'').toLowerCase().includes(filter.toLowerCase())||l.dni.includes(filter));
+  if(zf) logs=logs.filter(l=>l.ubicacion_id==zf||l.ubicacion_nombre===zf);
+  document.getElementById('hoy-body').innerHTML=logs.length?logs.map(l=>`<tr>
+    <td class="mono">${l.hora}</td>
+    <td><b>${l.nombre||l.name}</b></td>
+    <td class="mono">${l.dni}</td>
+    <td>${l.sector||'–'}</td>
+    <td><span class="badge ${l.tipo==='ingreso'?'in':'out'}">${l.tipo}</span></td>
+    <td style="font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.ubicacion_nombre||'–'}</td>
+    <td class="mono" style="font-size:10px">${l.latitud?l.latitud.toFixed(4)+','+l.longitud.toFixed(4):'–'}</td>
+    <td class="mono" style="font-size:10px">${l.precision_m?'±'+l.precision_m+'m':'–'}</td>
+    <td><button class="icon-btn del" onclick="delLog(${l.id})">✕</button></td>
+  </tr>`).join(''):'<tr><td colspan="9"><div class="empty"><div class="ei">📋</div>Sin movimientos'+(zf?' en esta zona':'')+' hoy</div></td></tr>';
+}
+
+// ── ALERTAS ──
+function renderAlertas(){
+  const emps=allEmps.filter(e=>e.activo!==false&&e.activo!=='false');
+  const logs=todayLogs;
+  const now=new Date(); const [sh,sm]=CFG.shiftStart.split(':').map(Number);
+  const today=todayKey();
+  const shiftMs=new Date(today).getTime()+(sh*60+sm+CFG.tolerance)*60000;
+  const lastEv={},inDnis=new Set(),lateDnis=new Set();
+  for(const l of logs){
+    if(!lastEv[l.dni]||new Date(l.timestamp)>new Date(lastEv[l.dni].timestamp)) lastEv[l.dni]=l;
+    if(l.tipo==='ingreso'){ inDnis.add(l.dni); if(new Date(l.timestamp).getTime()>shiftMs) lateDnis.add(l.dni); }
+  }
+  const alerts=[];
+  for(const e of emps){
+    const n=e.nombre||e.name;
+    if(lateDnis.has(e.dni)){
+      const l=logs.filter(x=>x.dni===e.dni&&x.tipo==='ingreso').sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp))[0];
+      alerts.push({type:'late',name:n,msg:`Tardanza · ingresó a las ${l?l.hora:'–'} (tolerancia ${CFG.tolerance}min)`,time:l?l.hora:'–'});
+    }
+    if(!inDnis.has(e.dni)&&now.getHours()>=sh+1){
+      alerts.push({type:'absent',name:n,msg:'Sin registro de ingreso hoy',time:now.toTimeString().slice(0,5)});
+    }
+    const ev=lastEv[e.dni];
+    if(ev&&ev.tipo==='salida'&&now.getHours()<17){
+      alerts.push({type:'away',name:n,msg:`Salió a las ${ev.hora} · ${ev.ubicacion_nombre||'–'} · no volvió`,time:ev.hora});
+    }
+  }
+  const badge=document.getElementById('alert-badge');
+  if(alerts.length){ badge.style.display='inline'; badge.textContent=alerts.length; }
+  else { badge.style.display='none'; }
+  const c=document.getElementById('alertas-list');
+  c.innerHTML=alerts.length?alerts.map(a=>`<div class="aitem">
+    <div class="adot ${a.type}"></div>
+    <div class="ainfo"><strong>${a.name}</strong><span>${a.msg}</span></div>
+    <div class="atime">${a.time}</div>
+  </div>`).join(''):'<div class="empty"><div class="ei">✅</div>Sin alertas activas hoy</div>';
+}
+
+// ── EMPLEADOS ──
+async function renderEmps(filter=''){
+  const sf=document.getElementById('emp-sector-filter')?.value||'';
+  let emps=[...allEmps];
+  if(filter) emps=emps.filter(e=>(e.nombre||e.name||'').toLowerCase().includes(filter.toLowerCase())||e.dni.includes(filter));
+  if(sf) emps=emps.filter(e=>e.sector===sf);
+  document.getElementById('emp-count').textContent=allEmps.length+' empleados registrados';
+  document.getElementById('emps-body').innerHTML=emps.length?emps.map(e=>{
+    const n=e.nombre||e.name;
+    return`<tr>
+      <td><b>${n}</b></td>
+      <td class="mono">${e.dni}</td>
+      <td class="mono">${e.pin}</td>
+      <td>${e.sector||'–'}</td>
+      <td class="mono">${e.turno_inicio||CFG.shiftStart}–${e.turno_fin||CFG.shiftEnd}</td>
+      <td><span class="badge ${e.activo!==false&&e.activo!=='false'?'active':'inactive'}">${e.activo!==false&&e.activo!=='false'?'Activo':'Inactivo'}</span></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="icon-btn" onclick="openEditEmp(${e.id})">✏</button>
+        <button class="icon-btn" onclick="viewEmpLogs('${e.dni}','${n}')">📋</button>
+        <button class="icon-btn del" onclick="delEmp(${e.id})">✕</button>
+      </td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="7"><div class="empty"><div class="ei">👥</div>Sin empleados. Importá desde Sheets o agregá manualmente.</div></td></tr>';
+}
+
+function populateSectorFilter(){
+  const sectors=[...new Set(allEmps.map(e=>e.sector).filter(Boolean))].sort();
+  const sel=document.getElementById('emp-sector-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todos los sectores</option>'+sectors.map(s=>`<option ${s===cur?'selected':''}>${s}</option>`).join('');
+}
+function populateZoneFilter(){
+  const sel=document.getElementById('hoy-zone-filter');
+  sel.innerHTML='<option value="">Todas las ubicaciones</option>'+zones.filter(z=>z.activa).map(z=>`<option value="${z.id}">${z.nombre}</option>`).join('');
+}
+
+// ── EMPLOYEES CRUD ──
+function openAddEmp(){ editEmpId=null; document.getElementById('m-emp-title').textContent='Agregar empleado'; ['me-name','me-dni','me-pin'].forEach(id=>document.getElementById(id).value=''); document.getElementById('me-sector').value='Administración'; document.getElementById('me-active').value='true'; document.getElementById('me-ts').value=CFG.shiftStart; document.getElementById('me-te').value=CFG.shiftEnd; openM('m-emp'); }
+function openEditEmp(id){ editEmpId=id; const e=allEmps.find(x=>x.id===id); if(!e) return; document.getElementById('m-emp-title').textContent='Editar empleado'; document.getElementById('me-name').value=e.nombre||e.name||''; document.getElementById('me-dni').value=e.dni; document.getElementById('me-pin').value=e.pin; document.getElementById('me-sector').value=e.sector||'Administración'; document.getElementById('me-active').value=String(e.activo!==false&&e.activo!=='false'); document.getElementById('me-ts').value=e.turno_inicio||CFG.shiftStart; document.getElementById('me-te').value=e.turno_fin||CFG.shiftEnd; openM('m-emp'); }
+async function saveEmp(){
+  const nombre=document.getElementById('me-name').value.trim();
+  const dni=document.getElementById('me-dni').value.trim();
+  const pin=document.getElementById('me-pin').value.trim();
+  if(!nombre||!dni||!pin){ toast('Completá nombre, DNI y PIN','err'); return; }
+  const data={nombre,dni,pin,sector:document.getElementById('me-sector').value,activo:document.getElementById('me-active').value==='true',turno_inicio:document.getElementById('me-ts').value,turno_fin:document.getElementById('me-te').value};
+  if(editEmpId) data.id=editEmpId; else { if(allEmps.find(e=>e.dni===dni)){ toast('Ya existe un empleado con ese DNI','err'); return; } }
+  await dbUpsertEmp(data); allEmps=await dbGetEmps(); closeM('m-emp'); renderEmps(); populateSectorFilter(); toast('Empleado guardado','ok');
+}
+async function delEmp(id){ if(!confirm('¿Eliminar este empleado?')) return; await dbDeleteEmp(id); allEmps=await dbGetEmps(); renderEmps(); toast('Empleado eliminado','ok'); }
+
+async function viewEmpLogs(dni,name){
+  document.getElementById('m-logs-title').textContent='Registros hoy · '+name;
+  const logs=await dbGetEmpLogs(dni);
+  document.getElementById('m-logs-body').innerHTML=logs.length?logs.map(l=>`<div class="tl-item">
+    <div class="tl-dot ${l.tipo==='ingreso'?'in':'out'}"></div>
+    <div class="tl-txt">
+      <div class="tl-type">${l.tipo==='ingreso'?'Ingreso':'Salida'} · ${l.hora}</div>
+      <div class="tl-meta">${l.ubicacion_nombre||'–'} · ${l.latitud?l.latitud.toFixed(4)+','+l.longitud.toFixed(4):'–'} · ±${l.precision_m||0}m</div>
+    </div>
+    <button class="icon-btn del" onclick="delLog(${l.id},true,'${dni}','${name}')">✕</button>
+  </div>`).join(''):'<div class="empty">Sin registros hoy</div>';
+  openM('m-logs');
+}
+async function delLog(id,refresh=false,dni,name){
+  if(!confirm('¿Eliminar este registro?')) return;
+  await dbDeleteLog(id);
+  todayLogs=await dbGetTodayLogs();
+  renderHoy(); renderDashboard(); renderAlertas();
+  if(refresh) viewEmpLogs(dni,name);
+  toast('Registro eliminado','ok');
+}
+
+// ── ZONES ──
+function renderZonesConfig(){
+  const c=document.getElementById('zones-list');
+  c.innerHTML=zones.map((z,i)=>`<div class="zone-item">
+    <div class="zone-item-head">
+      <div class="zone-item-name"><div class="zone-num">${i+1}</div><input value="${z.nombre}" id="zn-${z.id}" style="border:none;background:transparent;font-size:13px;font-weight:700;outline:none;flex:1;font-family:Inter,sans-serif;color:var(--ink)" placeholder="Nombre de la ubicación"></div>
+      <span class="badge ${z.activa?'active':'inactive'}" style="cursor:pointer" onclick="toggleZone(${z.id})">${z.activa?'Activa':'Inactiva'}</span>
+    </div>
+    <div class="zone-fields">
+      <div class="zf"><label>Latitud</label><input type="number" id="zla-${z.id}" value="${z.latitud}" step="0.0001"></div>
+      <div class="zf"><label>Longitud</label><input type="number" id="zlo-${z.id}" value="${z.longitud}" step="0.0001"></div>
+      <div class="zf"><label>Radio (m)</label><input type="number" id="zr-${z.id}" value="${z.radio_metros}" min="50" max="5000"></div>
+      <div class="zf"><label>&nbsp;</label><button class="bsm" style="width:100%;justify-content:center" onclick="openMaps(${z.latitud},${z.longitud})">🗺 Ver</button></div>
+    </div>
+  </div>`).join('');
+}
+function openMaps(lat,lng){ window.open(`https://maps.google.com/?q=${lat},${lng}`,'_blank'); }
+function toggleZone(id){ const z=zones.find(x=>x.id===id); if(z){ z.activa=!z.activa; renderZonesConfig(); } }
+async function saveZones(){
+  const updated=zones.map(z=>({
+    ...z,
+    nombre:document.getElementById(`zn-${z.id}`)?.value||z.nombre,
+    latitud:parseFloat(document.getElementById(`zla-${z.id}`)?.value)||z.latitud,
+    longitud:parseFloat(document.getElementById(`zlo-${z.id}`)?.value)||z.longitud,
+    radio_metros:parseInt(document.getElementById(`zr-${z.id}`)?.value)||z.radio_metros,
+  }));
+  await dbSaveZones(updated); zones=updated; populateZoneFilter(); toast('Ubicaciones guardadas','ok');
+}
+
+// ── IMPORT ──
+async function importSheets(){
+  const url=document.getElementById('sheets-url').value.trim();
+  if(!url){ toast('Pegá la URL del CSV','err'); return; }
+  try{
+    const r=await fetch(url); const csv=await r.text();
+    const count=await parseCSVEmps(csv);
+    showImportResult('sheets-result',`✅ ${count} empleados importados.`,true);
+    toast(`${count} empleados importados`,'ok');
+  } catch(e){ showImportResult('sheets-result','❌ Error. Verificá que el CSV esté publicado públicamente.',false); }
+}
+function importCSVFile(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=async e=>{ const count=await parseCSVEmps(e.target.result); showImportResult('csv-result',`✅ ${count} empleados importados.`,true); toast(`${count} empleados importados`,'ok'); allEmps=await dbGetEmps(); renderEmps(); }; r.readAsText(file);
+}
+async function parseCSVEmps(csv){
+  const lines=csv.split('\n').map(l=>l.trim()).filter(Boolean);
+  const start=(lines[0]||'').toLowerCase().includes('nombre')||(lines[0]||'').toLowerCase().includes('dni')?1:0;
+  let count=0;
+  for(let i=start;i<lines.length;i++){
+    const cols=lines[i].split(',').map(c=>c.replace(/^"|"$/g,'').trim());
+    if(cols.length<3) continue;
+    const [nombre,dni,pin,sector='General',turno_inicio=CFG.shiftStart,turno_fin=CFG.shiftEnd,activo='true']=cols;
+    if(!nombre||!dni||!pin) continue;
+    const existing=allEmps.find(e=>e.dni===dni);
+    const data={nombre,dni,pin,sector,turno_inicio,turno_fin,activo:activo==='1'||activo.toLowerCase()==='true'};
+    if(existing) data.id=existing.id;
+    await dbUpsertEmp(data); count++;
+  }
+  allEmps=await dbGetEmps(); renderEmps(); populateSectorFilter(); return count;
+}
+function showImportResult(id,msg,ok){ const el=document.getElementById(id); el.textContent=msg; el.style.color=ok?'var(--green)':'var(--red)'; el.style.display='block'; }
+function dlTemplate(){ const csv='nombre,dni,pin,sector,turno_inicio,turno_fin,activo\n"García María",12345678,1234,Administración,08:00,17:00,true\n"Rodríguez Carlos",23456789,2222,Operaciones,08:00,17:00,true\n'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='plantilla_empleados.csv'; a.click(); }
+
+// ── EXPORT ──
+async function exportCSV(){
+  const logs=todayLogs;
+  if(!logs.length){ toast('Sin registros hoy','err'); return; }
+  let csv='Fecha,Hora,Empleado,DNI,Sector,Tipo,Ubicacion,Latitud,Longitud,Precision_m\n';
+  for(const l of logs) csv+=`${l.fecha},${l.hora},"${l.nombre||l.name}",${l.dni},"${l.sector||''}",${l.tipo},"${l.ubicacion_nombre||''}",${l.latitud||''},${l.longitud||''},${l.precision_m||''}\n`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`asistencia_${todayKey()}.csv`; a.click();
+  toast('CSV exportado','ok');
+}
+async function exportEmps(){
+  const emps=await dbGetEmps();
+  let csv='nombre,dni,pin,sector,turno_inicio,turno_fin,activo\n';
+  for(const e of emps) csv+=`"${e.nombre||e.name}",${e.dni},${e.pin},"${e.sector||''}",${e.turno_inicio||''},${e.turno_fin||''},${e.activo}\n`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='empleados.csv'; a.click();
+}
+
+// ── CONFIG ──
+function saveConfig(){
+  CFG.shiftStart=document.getElementById('cfg-start').value;
+  CFG.shiftEnd=document.getElementById('cfg-end').value;
+  CFG.tolerance=parseInt(document.getElementById('cfg-tol').value)||15;
+  CFG.rrhhUser=document.getElementById('cfg-user').value;
+  const np=document.getElementById('cfg-pass').value; if(np) CFG.rrhhPass=np;
+  const url=document.getElementById('cfg-sburl').value; const key=document.getElementById('cfg-sbkey').value;
+  if(url&&key){ localStorage.setItem('sb_url',url); localStorage.setItem('sb_key',key); CFG.sbUrl=url; CFG.sbKey=key; initSupabase(url,key); }
+  localStorage.setItem('gps_cfg3',JSON.stringify(CFG));
+  toast('Configuración guardada','ok');
+}
+
+// ════════════════════════════════════════════
+//  MODAL / TOAST / UTILS
+// ════════════════════════════════════════════
+function openM(id){ document.getElementById(id).classList.add('show'); }
+function closeM(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.moverlay').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+function toast(msg,type='info'){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show '+type; clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3000); }
+function fmtDate(d){ return d.toLocaleDateString('es-AR',{weekday:'long',year:'numeric',month:'long',day:'numeric'}); }
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+(function init(){
+  if(CFG.sbUrl&&CFG.sbKey){
+    initSupabase(CFG.sbUrl,CFG.sbKey);
+    showScreen('login');
+    loadLocationsForLogin();
+  } else {
+    showScreen('setup');
+  }
+  setInterval(async()=>{
+    if(document.getElementById('screen-rrhh').classList.contains('active')){
+      todayLogs=await dbGetTodayLogs(); renderDashboard(); renderAlertas();
+    }
+    if(document.getElementById('screen-emp').classList.contains('active')&&currentUser){
+      updateEmpStats();
+    }
+  },30000);
+})();
+</script>
+</body>
+</html>
